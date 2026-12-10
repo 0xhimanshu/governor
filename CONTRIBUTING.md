@@ -49,10 +49,23 @@ bash install.sh --project /path/to/project --agents all
 Run the checks that match your change:
 
 ```bash
+python3 -m unittest discover -s tests
 python3 -m py_compile scripts/*.py
 bash -n install.sh
 python3 scripts/compare_benchmarks.py benchmarks/run-sheet.csv
 ```
+
+For any change to tool-output filtering, run both benchmark suites and compare
+against the previous revision rather than reading the numbers cold:
+
+```bash
+python3 scripts/run_tool_filter_benchmarks.py
+python3 scripts/run_benchmark.py
+```
+
+Do not run them with `GOVERNOR_FULL=1` set in the environment. The harness
+shells out to the hook, the hook honours that variable, and every case will
+report as unfiltered.
 
 If you have the Claude CLI authenticated, also run:
 
@@ -67,6 +80,10 @@ For compression changes, test at least one small markdown file and confirm:
 - low-savings output is rejected unless explicitly allowed
 - recovery restores safe content when validation fails
 - the final report includes before/after token estimates
+
+`tests/test_tool_filter.py` covers the filter decisions. Add a case there for
+any change to when output is compacted; `test_every_candidate_branch_respects_unique_content`
+is the invariant that keeps the content gate in one place.
 
 For hook changes, confirm:
 

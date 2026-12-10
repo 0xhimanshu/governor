@@ -1430,35 +1430,49 @@ def should_filter_snapshot(snapshot: ToolSnapshot, failed: bool = False) -> tupl
     tool_failure = exit_is_failure(snapshot.exit_code)
     medium_heavy = snapshot.raw_chars >= TOOL_FILTER_THRESHOLD // 2
 
-    # Content-aware gate: if output is mostly unique lines, don't compact
-    # (it's likely an API response, code, or data the model actively needs).
-    # Only apply noise check for non-failure, non-noisy-command cases.
     combined_text = (snapshot.stdout or "") + (snapshot.stderr or "")
 
-    if failed and (raw_heavy or structured_heavy):
+    # A failure -- reported by the failure hook, or carried by a non-zero exit
+    # code -- is summarized whatever its content. The content gate below exists
+    # to protect data the model asked for; a failing step's output is a
+    # diagnosis, where the clue matters and the volume does not. A failing test
+    # run is the case the gate gets wrong on its own: hundreds of distinct test
+    # lines read as "unique", so nothing would be extracted.
+    failure = failed or tool_failure
+
+    if failure and (raw_heavy or structured_heavy):
         return True, "failure-summary"
+
+    # Step 1 -- candidacy. Size, payload shape and tool identity decide whether
+    # this output is worth considering at all, and under which label. These
+    # tests only choose a name; none of them decides policy.
     if very_heavy:
-        # Even very large output should pass through if content is unique
-        if not _is_noisy_content(combined_text):
-            return False, "very-large-but-unique"
-        return True, "very-large"
-    if snapshot.tool_name.startswith("mcp__") and (raw_heavy or (structured_heavy and medium_heavy)):
-        if not _is_noisy_content(combined_text):
-            return False, "mcp-unique-content"
-        return True, "mcp-structured"
-    if structured_heavy and raw_heavy:
-        if not _is_noisy_content(combined_text):
-            return False, "structured-unique"
-        return True, "structured-heavy"
-    if allowlisted_tool and raw_heavy:
-        if not _is_noisy_content(combined_text):
-            return False, "allowlisted-unique"
-        return True, "allowlisted-large"
-    if noisy_command and (raw_heavy or (tool_failure and medium_heavy)):
-        if not tool_failure and not _is_noisy_content(combined_text):
-            return False, "noisy-cmd-but-unique"
-        return True, "noisy-command"
-    return False, "below-threshold"
+        reason = "very-large"
+    elif snapshot.tool_name.startswith("mcp__") and (raw_heavy or (structured_heavy and medium_heavy)):
+        reason = "mcp-structured"
+    elif structured_heavy and raw_heavy:
+        reason = "structured-heavy"
+    elif allowlisted_tool and raw_heavy:
+        reason = "allowlisted-large"
+    elif noisy_command and (raw_heavy or (tool_failure and medium_heavy)):
+        reason = "noisy-command"
+    else:
+        return False, "below-threshold"
+
+    # Step 2 -- policy, in exactly one place. Unique output is data the model
+    # asked for: an API response, a file, a set of search hits. Only repetitive
+    # output is noise worth replacing with a summary.
+    #
+    # This gate used to be copy-pasted into every branch above. The copies
+    # drifted, the noisy-command copy grew its own failure exemption, and clean
+    # search results were compacted until their middle -- where the real hits
+    # were -- was dropped. Keep it single: candidacy names the case, policy
+    # decides it, and failure is handled once, above, rather than per branch.
+    if failure:
+        return True, reason
+    if not _is_noisy_content(combined_text):
+        return False, f"{reason}-unique"
+    return True, reason
 
 
 def updated_tool_output(snapshot: ToolSnapshot, response: dict[str, Any], summary: str) -> dict[str, Any]:
@@ -1486,8 +1500,8 @@ def summarize_output(snapshot: ToolSnapshot) -> str:
     # and led the summary with unrelated lines. Real failure lines carry one of
     # these words alongside their location, so the location itself adds nothing.
     failure_markers = re.compile(
-        r"(error|failed|failure|exception|traceback|panic|assert|expected|received|"
-        r"\bFAIL\b|\bFAILED\b|✕|×)",
+        r"(\berror|\bfailed\b|\bfailure|\bexception|\btraceback\b|\bpanic\b|"
+        r"\bassert|\bexpected\b|\breceived\b|\bFAIL\b|\bFAILED\b|✕|×)",
         re.IGNORECASE,
     )
 

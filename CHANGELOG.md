@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.2.7 (2026-12-10)
+
+### Changed
+
+- **The tool-output filter decides in two steps instead of six.** Candidacy
+  (size, payload shape, tool identity) now only names the case; a single
+  content check decides whether to compact it. That check used to be
+  copy-pasted into every branch, the copies drifted, and the branch that lost
+  its check is what compacted clean search results in 0.2.5. Compaction
+  behaviour is unchanged on every benchmark case.
+- **Failure handling is unified and explicit.** A step that failed — reported
+  by the failure hook or carried by a non-zero exit code — is summarized
+  whatever its content, because a failing test run is hundreds of distinct
+  lines around one real error and the content check reads that as "unique".
+  This was previously an undocumented exemption inside one branch.
+- Failure keywords are word-bounded, so `expected`/`received`/`assert` no
+  longer match prose or field names like `received_at`. Signal extraction is
+  slightly tighter as a result: the pytest benchmark blocks 64.4% rather than
+  63.8%, with the same 3/3 clue terms preserved.
+- Agent rule files for all seven supported agents now state the failure
+  exception alongside the repetition and unique-content rules, matching what
+  Governor itself does.
+
+### Fixed
+
+- **Stale benchmark expectations.** `burp-proxy-history-ssrf` and
+  `playwright-network-auth-redirect` still asserted `expect_filtered: true`,
+  which described pre-0.2.3 behaviour. Unique MCP payloads have deliberately
+  passed through since 0.2.3; the fixtures and the README table now say so.
+  The README previously advertised 90.9% blocked on the Burp case — a
+  good-looking number for the outcome 0.2.3 set out to stop.
+
+### Added
+
+- `tests/` with 15 regression tests for the filter decisions, runnable with
+  `python3 -m unittest discover -s tests` and no dependencies. Run against
+  0.2.5 they fail six times, including the search-clipping bug itself.
+
 ## 0.2.6 (2026-12-10)
 
 ### Fixed

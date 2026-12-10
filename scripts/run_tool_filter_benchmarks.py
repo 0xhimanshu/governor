@@ -122,7 +122,10 @@ def build_burp_mcp_case() -> Case:
         case_id="burp-mcp-structured",
         description="Burp-style structured payload with huge history and one critical finding.",
         payload=payload,
-        expect_filtered=True,
+        # Expected False since 0.2.3. The history entries are all distinct, so
+        # this is unique data the model is actively analysing, not noise.
+        # Compacting it was the bug that motivated the content gate.
+        expect_filtered=False,
         expected_terms=(
             "critical",
             "/api/admin/export",

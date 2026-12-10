@@ -21,7 +21,7 @@
   <img alt="Gemini CLI" src="https://img.shields.io/badge/Gemini%20CLI-skill-4285F4" />
   <img alt="Hermes" src="https://img.shields.io/badge/Hermes-skill-E44D26" />
   <img alt="DeepSeek" src="https://img.shields.io/badge/DeepSeek-skill-536DFE" />
-  <img alt="Version" src="https://img.shields.io/badge/version-0.2.6-black" />
+  <img alt="Version" src="https://img.shields.io/badge/version-0.2.7-black" />
   <img alt="License" src="https://img.shields.io/badge/license-MIT-0F766E" />
 </p>
 
@@ -184,9 +184,15 @@ real clue.
 
 | Case | Filtered? | Blocked | Signal Preserved |
 |---|---:|---:|---:|
-| Noisy pytest failure buried in long log | Yes | 64.0% | Yes |
-| Burp-style MCP payload with large history + one critical finding | Yes | 90.9% | Yes |
+| Noisy pytest failure buried in long log | Yes | 64.4% | Yes |
+| Burp-style MCP payload with large history + one critical finding | No | 0.0% | Yes |
 | Large `Read` output containing source code | No | 0.0% | Yes |
+
+The Burp row changed in 0.2.3 and is the point of the content gate. Every entry
+in that payload is distinct, so it is data being analysed rather than noise, and
+Governor now leaves it whole. Earlier versions compacted it and blocked 90.9% of
+it — a good-looking number for a bad outcome. Reproduce with
+`python3 scripts/run_tool_filter_benchmarks.py`.
 
 ## Compared To
 

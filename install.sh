@@ -11,7 +11,7 @@
 #   --agents LIST        comma list: codex,gemini,cursor,windsurf,cline,hermes,deepseek,all
 set -euo pipefail
 
-VERSION="0.2.6"
+VERSION="0.2.7"
 FORCE=0
 SETUP_STATUSLINE=1
 PROJECT_DIR=""

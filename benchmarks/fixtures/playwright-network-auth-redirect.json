@@ -48,7 +48,8 @@
     },
     "governor": {
       "source": "governor_tool_hook",
-      "expect_filtered": true
+      "expect_filtered": false,
+      "expect_filtered_note": "Distinct network entries are unique data, not noise; passes through since 0.2.3."
     }
   }
 }

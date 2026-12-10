@@ -158,8 +158,17 @@ and clearly label estimates.
 Governor v1.1 is tool-aware, not Bash-only.
 
 - The hook can observe all tools.
-- The helper decides locally whether to compact based on payload size,
-  structure, confidence, and tool risk.
+- The helper decides in two separate steps. First, candidacy: payload size,
+  structure, confidence and tool risk decide whether the output is worth
+  considering. Second, policy: a single content check decides whether to
+  actually compact it. Candidacy names the case; policy decides it.
+- Only repetitive output is noise. Output whose lines are mostly distinct is
+  data the model asked for — an API response, a file, a set of search hits —
+  and passes through whole. Compaction keeps the head and tail, so compacting
+  a search silently drops the hits in the middle.
+- A failed step is the exception and is summarized whatever its content: a
+  failing test run is hundreds of distinct lines around one real error, so the
+  clue is what matters, not the volume.
 - Treat MCP and structured JSON/object payloads as structured-first inputs.
 - Preserve the clue, not the whole wall of text. If the clue might be missing,
   suggest rerunning with `GOVERNOR_FULL=1` (or `/governor:mode full`).
