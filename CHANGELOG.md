@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.2.6 (2026-12-10)
+
+### Fixed
+
+- **Clean search results are no longer compacted.** `exit_is_failure()` treated
+  the default `"unknown"` exit code as a failure, so every Bash call looked
+  failed. That flag short-circuits the unique-content guard in the
+  noisy-command path, which meant `grep`, `rg`, `find`, `ls`, `cat` and `tail`
+  output was compacted even when every line was unique. Because compaction
+  keeps only the first 30 and last 40 lines, hits in the middle of a search
+  were dropped entirely — typically leaving test files visible and losing the
+  source matches. Not knowing an exit code is now distinct from failing; real
+  failures still arrive through the `post-tool-use-failure` hook.
+- **Search hits are no longer counted as errors.** The failure-marker pattern
+  included a bare `file:line` location, which is the shape of every `grep -n`
+  hit. A clean 145-hit search reported "Failure/error lines detected: 145" and
+  led its summary with unrelated matches. Locations are no longer a failure
+  signal on their own; real failure lines carry a keyword alongside them.
+
+Verified against the V2 fixture suite: all 8 cases byte-identical to 0.2.5,
+including the two that must still compact (`noisy-pytest-ssrf-tail`,
+`tsc-warning-root-cause`), with failure signal preserved.
+
 ## 0.2.5 (2026-09-06)
 
 ### Changed

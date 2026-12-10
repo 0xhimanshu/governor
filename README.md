@@ -21,7 +21,7 @@
   <img alt="Gemini CLI" src="https://img.shields.io/badge/Gemini%20CLI-skill-4285F4" />
   <img alt="Hermes" src="https://img.shields.io/badge/Hermes-skill-E44D26" />
   <img alt="DeepSeek" src="https://img.shields.io/badge/DeepSeek-skill-536DFE" />
-  <img alt="Version" src="https://img.shields.io/badge/version-0.2.5-black" />
+  <img alt="Version" src="https://img.shields.io/badge/version-0.2.6-black" />
   <img alt="License" src="https://img.shields.io/badge/license-MIT-0F766E" />
 </p>
 

@@ -1380,7 +1380,20 @@ def build_tool_snapshot(data: dict[str, Any]) -> ToolSnapshot:
 
 
 def exit_is_failure(exit_code: Any) -> bool:
-    return str(exit_code).lower() not in {"0", "success", "true", "none"}
+    # "unknown" is the default when a tool payload carries neither exit_code
+    # nor status. Not knowing an exit code is not the same as failing: treating
+    # it as a failure made every Bash call look failed, which bypassed the
+    # unique-content guard in should_filter_snapshot and compacted clean search
+    # results. Real failures arrive via the post-tool-use-failure hook, which
+    # sets failed=True explicitly.
+    return str(exit_code).strip().lower() not in {
+        "0",
+        "success",
+        "true",
+        "none",
+        "unknown",
+        "",
+    }
 
 
 def _is_noisy_content(text: str) -> bool:
@@ -1468,9 +1481,13 @@ def summarize_output(snapshot: ToolSnapshot) -> str:
 
     error_lines = []
     prioritized_error_lines: list[tuple[int, str]] = []
+    # A bare file:line location used to count here. That is the exact shape of
+    # every `grep -n` hit, so a clean search reported one "failure" per match
+    # and led the summary with unrelated lines. Real failure lines carry one of
+    # these words alongside their location, so the location itself adds nothing.
     failure_markers = re.compile(
         r"(error|failed|failure|exception|traceback|panic|assert|expected|received|"
-        r"\bFAIL\b|\bFAILED\b|✕|×|[\w./-]+:\d+(?::\d+)?)",
+        r"\bFAIL\b|\bFAILED\b|✕|×)",
         re.IGNORECASE,
     )
 
